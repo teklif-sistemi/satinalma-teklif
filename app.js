@@ -228,20 +228,24 @@ let drag = null;
 function startDrag(e, tr, grip) {
   if (e.button !== undefined && e.button !== 0) return;
   e.preventDefault();
-  grip.setPointerCapture(e.pointerId);
   drag = { tr, grip, id: e.pointerId, y: e.clientY, raf: 0 };
   tr.classList.add('dragging');
   document.body.classList.add('sorting');
-  grip.addEventListener('pointermove', moveDrag);
-  grip.addEventListener('pointerup', endDrag);
-  grip.addEventListener('pointercancel', endDrag);
+  window.addEventListener('pointermove', moveDrag);
+  window.addEventListener('pointerup', endDrag);
+  window.addEventListener('pointercancel', endDrag);
   drag.raf = requestAnimationFrame(autoScroll);
 }
 function placeAt(y) {
-  const tb = $('rows'), tr = drag.tr;
-  const next = [...tb.children].find(r => r !== tr && y < r.getBoundingClientRect().top + r.offsetHeight / 2);
-  if (next) { if (tr.nextSibling !== next) tb.insertBefore(tr, next); }
-  else if (tb.lastChild !== tr) tb.appendChild(tr);
+  // Sürüklenen satır DOM'dan hiç çıkarılmaz; komşu satırlar onun üstüne/altına taşınır.
+  // Böylece tarayıcı fareyi/parmağı takip etmeyi bırakmaz.
+  const tr = drag.tr, tb = tr.parentNode;
+  for (let guard = 0; guard < 500; guard++) {
+    const prev = tr.previousElementSibling, next = tr.nextElementSibling;
+    if (prev && y < prev.getBoundingClientRect().top + prev.offsetHeight / 2) tb.insertBefore(prev, next);
+    else if (next && y > next.getBoundingClientRect().top + next.offsetHeight / 2) tb.insertBefore(next, tr);
+    else break;
+  }
 }
 function moveDrag(e) { if (drag && e.pointerId === drag.id) { drag.y = e.clientY; placeAt(drag.y); } }
 function autoScroll() {
@@ -253,11 +257,10 @@ function autoScroll() {
 }
 function endDrag() {
   if (!drag) return;
-  const { grip } = drag;
   cancelAnimationFrame(drag.raf);
-  grip.removeEventListener('pointermove', moveDrag);
-  grip.removeEventListener('pointerup', endDrag);
-  grip.removeEventListener('pointercancel', endDrag);
+  window.removeEventListener('pointermove', moveDrag);
+  window.removeEventListener('pointerup', endDrag);
+  window.removeEventListener('pointercancel', endDrag);
   document.body.classList.remove('sorting');
   const order = [...$('rows').children].map(r => Number(r.dataset.i));
   drag = null;
