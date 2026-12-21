@@ -263,7 +263,28 @@ async function buildFirmFile(list, firm) {
   ws.getCell('F3').alignment = { horizontal: 'center' };
   ws.pageSetup.printArea = `B3:G${total}`;
   ws.pageSetup.fitToPage = true; ws.pageSetup.fitToWidth = 1; ws.pageSetup.fitToHeight = 0;
-  return wb.xlsx.writeBuffer();
+  return fixXlsx(await wb.xlsx.writeBuffer());
+}
+
+// ExcelJS bazı etiketleri Excel'in beklediği sıradan farklı yazıyor; Excel bu yüzden "onarılsın mı" diye soruyor.
+// Burada stil ve sayfa ayarı etiketlerini standart sıraya diziyoruz.
+const FONT_ORDER = ['b', 'i', 'strike', 'condense', 'extend', 'outline', 'shadow', 'u', 'vertAlign', 'sz', 'color', 'name', 'family', 'charset', 'scheme'];
+const SHEETPR_ORDER = ['tabColor', 'outlinePr', 'pageSetUpPr'];
+function reorder(inner, order) {
+  const parts = inner.match(/<(\w+)\b[^>]*?(?:\/>|>[\s\S]*?<\/\1>)/g) || [];
+  const tag = s => s.match(/^<(\w+)/)[1];
+  return parts.sort((a, b) => order.indexOf(tag(a)) - order.indexOf(tag(b))).join('');
+}
+async function fixXlsx(buf) {
+  await lib('jszip');
+  const zip = await JSZip.loadAsync(buf);
+  const st = zip.file('xl/styles.xml');
+  if (st) zip.file('xl/styles.xml', (await st.async('string')).replace(/<font>([\s\S]*?)<\/font>/g, (m, inner) => '<font>' + reorder(inner, FONT_ORDER) + '</font>'));
+  for (const name of Object.keys(zip.files).filter(n => /^xl\/worksheets\/sheet\d+\.xml$/.test(n))) {
+    const s = await zip.file(name).async('string');
+    zip.file(name, s.replace(/<sheetPr([^>]*)>([\s\S]*?)<\/sheetPr>/, (m, attrs, inner) => '<sheetPr' + attrs + '>' + reorder(inner, SHEETPR_ORDER) + '</sheetPr>'));
+  }
+  return zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
 }
 const today = () => { const d = new Date(); return [d.getDate(), d.getMonth() + 1, d.getFullYear()].map(n => String(n).padStart(2, '0')).join('.'); };
 const safe = s => s.replace(/[\\/:*?"<>|]/g, '-').trim();
