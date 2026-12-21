@@ -61,6 +61,13 @@ td.n,th.n{text-align:right}
 td.u{text-align:center;width:60px}
 td input[type=number]{width:140px;padding:6px 8px;text-align:right;border-width:1px;font-variant-numeric:tabular-nums}
 td.x{width:44px;text-align:right}
+td.h{width:40px;padding:0}
+.drag{background:none;border:0;color:var(--mute);min-height:40px;min-width:36px;padding:0;cursor:grab;touch-action:none;display:grid;place-items:center}
+.drag svg{width:14px;height:20px;fill:currentColor}
+.drag:hover{color:var(--ink)}
+tr.dragging{background:var(--mint);color:#0b0b0b}
+tr.dragging .drag{cursor:grabbing;color:#0b0b0b}
+body.sorting{user-select:none;cursor:grabbing}
 td.x button{background:none;color:var(--mute);border:0;min-height:36px;min-width:36px;padding:0;font-size:20px}
 td.x button:hover{color:var(--red)}
 .empty{padding:28px 6px;color:var(--mute);border-bottom:1px solid var(--line)}
@@ -106,9 +113,9 @@ textarea{min-height:120px;resize:vertical}
           <div id="pickbar"><span id="pickInfo"></span><div><button class="ghost small" id="pickAll" type="button">Tümünü seç</button><button class="small" id="pickAdd" type="button">Seçilenleri ekle</button></div></div>
         </div>
       </div>
-      <p class="hint">Çıkan ürünlere tıklayıp işaretleyin, sonra "Seçilenleri ekle" deyin. Türkçe karakter yazmasanız da bulur.</p>
+      <p class="hint">Çıkan ürünlere tıklayıp işaretleyin, sonra "Seçilenleri ekle" deyin. Sırayı değiştirmek için satırı soldaki tutamaktan sürükleyin.</p>
       <table>
-        <thead><tr><th>Ürün</th><th class="u">Birim</th><th class="n">Toplam miktar</th><th></th></tr></thead>
+        <thead><tr><th aria-label="Sıra"></th><th>Ürün</th><th class="u">Birim</th><th class="n">Toplam miktar</th><th></th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
       <div class="bar"><span id="count">0 ürün</span><button class="ghost small" id="clear" type="button">Listeyi temizle</button></div>

@@ -184,11 +184,27 @@ function renderRows() {
   const tb = $('rows');
   tb.textContent = '';
   if (!items.length) {
-    const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 4; td.className = 'empty';
+    const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 5; td.className = 'empty';
     td.textContent = 'Henüz ürün yok. Yukarıdan ürün adını yazıp seçin.'; tr.appendChild(td); tb.appendChild(tr);
   }
   items.forEach((it, i) => {
     const tr = document.createElement('tr');
+    tr.dataset.i = i;
+    const h = document.createElement('td'); h.className = 'h';
+    const grip = document.createElement('button'); grip.type = 'button'; grip.className = 'drag';
+    grip.title = 'Sürükleyerek sırayı değiştirin (klavyede yukarı/aşağı ok)';
+    grip.setAttribute('aria-label', it.ad + ' sırasını değiştir');
+    grip.innerHTML = '<svg viewBox="0 0 14 20" aria-hidden="true"><circle cx="4" cy="4" r="1.8"/><circle cx="10" cy="4" r="1.8"/><circle cx="4" cy="10" r="1.8"/><circle cx="10" cy="10" r="1.8"/><circle cx="4" cy="16" r="1.8"/><circle cx="10" cy="16" r="1.8"/></svg>';
+    grip.addEventListener('pointerdown', e => startDrag(e, tr, grip));
+    grip.addEventListener('keydown', e => {
+      const to = e.key === 'ArrowUp' ? i - 1 : e.key === 'ArrowDown' ? i + 1 : -1;
+      if (to < 0 || to >= items.length) return;
+      e.preventDefault();
+      items.splice(to, 0, items.splice(i, 1)[0]);
+      renderRows(); saveDraft();
+      $('rows').children[to]?.querySelector('.drag')?.focus();
+    });
+    h.appendChild(grip);
     const a = document.createElement('td'); a.textContent = it.ad;
     const u = document.createElement('td'); u.className = 'u'; u.textContent = it.birim;
     const n = document.createElement('td'); n.className = 'n';
@@ -200,11 +216,53 @@ function renderRows() {
     const del = document.createElement('button'); del.type = 'button'; del.textContent = '×'; del.title = 'Çıkar'; del.setAttribute('aria-label', it.ad + ' çıkar');
     del.addEventListener('click', () => { items.splice(i, 1); renderRows(); saveDraft(); });
     x.appendChild(del);
-    tr.append(a, u, n, x);
+    tr.append(h, a, u, n, x);
     tb.appendChild(tr);
   });
   $('count').textContent = items.length + ' ürün' + (items.length > 84 ? ' · şablon 84 satır, fazlası için satır eklenir' : '');
   renderFirms();
+}
+
+// ---- sürükle bırak ile sıralama (fare ve dokunmatik)
+let drag = null;
+function startDrag(e, tr, grip) {
+  if (e.button !== undefined && e.button !== 0) return;
+  e.preventDefault();
+  grip.setPointerCapture(e.pointerId);
+  drag = { tr, grip, id: e.pointerId, y: e.clientY, raf: 0 };
+  tr.classList.add('dragging');
+  document.body.classList.add('sorting');
+  grip.addEventListener('pointermove', moveDrag);
+  grip.addEventListener('pointerup', endDrag);
+  grip.addEventListener('pointercancel', endDrag);
+  drag.raf = requestAnimationFrame(autoScroll);
+}
+function placeAt(y) {
+  const tb = $('rows'), tr = drag.tr;
+  const next = [...tb.children].find(r => r !== tr && y < r.getBoundingClientRect().top + r.offsetHeight / 2);
+  if (next) { if (tr.nextSibling !== next) tb.insertBefore(tr, next); }
+  else if (tb.lastChild !== tr) tb.appendChild(tr);
+}
+function moveDrag(e) { if (drag && e.pointerId === drag.id) { drag.y = e.clientY; placeAt(drag.y); } }
+function autoScroll() {
+  if (!drag) return;
+  const edge = 70, h = window.innerHeight;
+  const dy = drag.y < edge ? -12 : drag.y > h - edge ? 12 : 0;
+  if (dy) { window.scrollBy(0, dy); placeAt(drag.y); }
+  drag.raf = requestAnimationFrame(autoScroll);
+}
+function endDrag() {
+  if (!drag) return;
+  const { grip } = drag;
+  cancelAnimationFrame(drag.raf);
+  grip.removeEventListener('pointermove', moveDrag);
+  grip.removeEventListener('pointerup', endDrag);
+  grip.removeEventListener('pointercancel', endDrag);
+  document.body.classList.remove('sorting');
+  const order = [...$('rows').children].map(r => Number(r.dataset.i));
+  drag = null;
+  if (order.some((v, k) => v !== k)) { items = order.map(k => items[k]); saveDraft(); msg('Sıra güncellendi. Excel dosyası bu sırayla oluşur.'); }
+  renderRows();
 }
 $('clear').addEventListener('click', () => { if (!items.length) return; items = []; renderRows(); saveDraft(); msg('Liste temizlendi.'); });
 
