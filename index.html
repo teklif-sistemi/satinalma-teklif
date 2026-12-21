@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teklif hazırlama</title>
+<meta name="description" content="Satın alma için fiyat teklif tablosu hazırlama aracı. Yıllık tüketim listesi bir kez yüklenir, ürün adı yazılınca toplam miktar ve birim kendiliğinden gelir. Firma adları girilip her firma için tüketim verisi içermeyen temiz bir Excel teklif dosyası indirilir. Siyah beyaz, nane yeşili vurgulu sade bir form ve tablo.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0b0b);--ink:light-dark(#0b0b0b,#f2f2f2);--mute:light-dark(#5b5b5b,#a3a3a3);--line:light-dark(#e3e3e3,#2a2a2a);--mint:#b8f5d0;--mint-ink:light-dark(#0b0b0b,#b8f5d0);--soft:light-dark(#f5f5f5,#161616);--red:light-dark(#b42318,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;font-weight:700;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,46px)}
+h2{font-size:22px;margin-bottom:12px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header{background:var(--mint);color:#0b0b0b;padding:28px 0 24px}
+header p{margin:8px 0 0;max-width:62ch}
+#data{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:16px;font-size:15px}
+#data b{font-weight:600}
+button,.btn{font:inherit;font-weight:600;border-radius:10px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);padding:10px 16px;min-height:44px;cursor:pointer}
+button.ghost{background:transparent;color:inherit;border-color:currentColor}
+button.small{min-height:36px;padding:4px 12px;font-size:14px}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #2f9e64;outline-offset:2px}
+header button.ghost{color:#0b0b0b}
+main.wrap{padding-top:28px;padding-bottom:60px}
+.grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+#drop{border:2px dashed var(--ink);border-radius:14px;padding:40px 20px;text-align:center;background:var(--soft);cursor:pointer}
+#drop.over{background:var(--mint);color:#0b0b0b}
+#drop strong{display:block;font-family:inherit;font-weight:700;font-size:24px;margin-bottom:6px}
+.search{position:relative}
+input[type=search],input[type=text],input[type=number],textarea{font:inherit;font-size:16px;width:100%;padding:12px 14px;border:2px solid var(--ink);border-radius:10px;background:var(--bg);color:var(--ink)}
+#q{font-size:18px;padding:14px 16px}
+#pick{position:absolute;left:0;right:0;top:100%;margin-top:4px;background:var(--bg);border:2px solid var(--ink);border-radius:10px;z-index:5;display:none;overflow:hidden}
+#sug{margin:0;padding:4px;list-style:none;max-height:360px;overflow:auto}
+#sug li{display:flex;gap:12px;align-items:center;padding:8px 10px;border-radius:7px;cursor:pointer}
+#sug li .box{flex:none;width:22px;height:22px;border:2px solid var(--ink);border-radius:5px;display:grid;place-items:center;font-size:15px;font-weight:700;line-height:1}
+#sug li.chk .box{background:var(--ink);color:var(--bg)}
+#sug li .nm{flex:1}
+#sug li .qt{color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
+#sug li.on,#sug li:hover{background:var(--soft)}
+#sug li.chk{background:var(--mint);color:#0b0b0b}
+#sug li.chk .qt{color:#0b0b0b}
+#sug li.chk .box{background:#0b0b0b;color:var(--mint);border-color:#0b0b0b}
+#sug li.has{cursor:default;color:var(--mute)}
+#sug li.has .box{border-color:var(--line)}
+#sug li.has:hover{background:none}
+#sug li.none{cursor:default;color:var(--mute)}
+#pickbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px;border-top:2px solid var(--ink);background:var(--soft)}
+#pickbar span{font-size:14px;color:var(--mute)}
+#pickbar div{display:flex;gap:8px;flex-wrap:wrap}
+.hint{color:var(--mute);font-size:14px;margin:8px 0 0}
+table{width:100%;border-collapse:collapse;margin-top:18px}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:500;padding:8px 6px;border-bottom:2px solid var(--ink)}
+td{padding:6px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.n,th.n{text-align:right}
+td.u{text-align:center;width:60px}
+td input[type=number]{width:140px;padding:6px 8px;text-align:right;border-width:1px;font-variant-numeric:tabular-nums}
+td.x{width:44px;text-align:right}
+td.x button{background:none;color:var(--mute);border:0;min-height:36px;min-width:36px;padding:0;font-size:20px}
+td.x button:hover{color:var(--red)}
+.empty{padding:28px 6px;color:var(--mute);border-bottom:1px solid var(--line)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:14px;color:var(--mute);font-size:14px}
+aside{position:sticky;top:16px;border:2px solid var(--ink);border-radius:14px;padding:20px}
+@media(max-width:860px){aside{position:static}}
+textarea{min-height:120px;resize:vertical}
+#firms{list-style:none;margin:14px 0 0;padding:0}
+#firms li{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+#firms li span{overflow-wrap:anywhere}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+#msg{min-height:1.5em;margin-top:12px;font-size:14px}
+#msg.err{color:var(--red)}
+.safe{margin-top:16px;padding:12px 14px;background:var(--soft);border-radius:10px;font-size:14px;color:var(--mute)}
+.hidden{display:none!important}
+@media(max-width:600px){td input[type=number]{width:120px}th.u,td.u{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Teklif hazırlama</h1>
+    <p>Ürünü yazın, 2026 toplam miktarı kendiliğinden gelsin. Firma adlarını girip her firma için temiz teklif Excel'ini indirin.</p>
+    <div id="data"><span id="dataTxt">Tüketim listesi yükleniyor…</span><button class="ghost small hidden" id="change" type="button">Listeyi değiştir</button></div>
+  </div>
+</header>
+<main class="wrap">
+  <input type="file" id="file" accept=".xls,.xlsx" class="hidden">
+  <section id="upload" class="hidden">
+    <div id="drop" tabindex="0" role="button">
+      <strong>Tüketim dosyasını buraya bırakın</strong>
+      "2026 YILI TÜKETİMLER.xls" dosyasını sürükleyin ya da tıklayıp seçin. Bir kez yeterli, sayfa hatırlar.
+    </div>
+    <p class="hint">Dosya hiçbir sunucuya gönderilmez. Sadece bu bilgisayardaki tarayıcıda işlenir ve saklanır. Firmaya giden dosyalara girmez.</p>
+  </section>
+  <div class="grid" id="work">
+    <section>
+      <h2>Ürünler</h2>
+      <div class="search">
+        <input type="search" id="q" placeholder="Ürün adı yazın, örn. tortilla 30" autocomplete="off" aria-label="Ürün ara">
+        <div id="pick">
+          <ul id="sug" role="listbox" aria-multiselectable="true"></ul>
+          <div id="pickbar"><span id="pickInfo"></span><div><button class="ghost small" id="pickAll" type="button">Tümünü seç</button><button class="small" id="pickAdd" type="button">Seçilenleri ekle</button></div></div>
+        </div>
+      </div>
+      <p class="hint">Çıkan ürünlere tıklayıp işaretleyin, sonra "Seçilenleri ekle" deyin. Türkçe karakter yazmasanız da bulur.</p>
+      <table>
+        <thead><tr><th>Ürün</th><th class="u">Birim</th><th class="n">Toplam miktar</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div class="bar"><span id="count">0 ürün</span><button class="ghost small" id="clear" type="button">Listeyi temizle</button></div>
+    </section>
+    <aside>
+      <h2>Firmalar</h2>
+      <label for="firmTxt" class="hint" style="display:block;margin:0 0 6px">Her satıra bir firma adı</label>
+      <textarea id="firmTxt" placeholder="ABC Gıda&#10;XYZ Ltd"></textarea>
+      <ul id="firms"></ul>
+      <div class="acts">
+        <button id="all" type="button">Hepsini indir (.zip)</button>
+        <button class="ghost" id="blank" type="button">Firma adsız indir</button>
+      </div>
+      <div id="msg" role="status"></div>
+      <div class="safe">İndirilen dosyada sadece listedeki ürünler, birimleri ve miktarları olur. Tüketim listesinin geri kalanı dosyaya hiç girmez.</div>
+    </aside>
+  </div>
+</main>
+
+<footer class="wrap" style="padding:0 20px 32px;color:var(--mute);font-size:13px">Bu sayfa internete veri göndermez. Tüketim listesi ve ürün listeniz sadece bu tarayıcıda saklanır.</footer>
+<script src="sablon.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
